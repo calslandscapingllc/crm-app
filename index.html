@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cal's Landscaping LLC — Field CRM & Route Planner</title>
+  <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBbkEIfXrr0nB1TYu_FBuK-tni-wdlYfOI&libraries=places"></script>
+  <style>
+    :root {
+      --primary: #1b4332;
+      --primary-light: #2d6a4f;
+      --accent: #d97706;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --success: #15803d;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 80px; }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+    header h1 { font-size: 1.25rem; font-weight: 700; }
+    header .sub { font-size: 0.8rem; opacity: 0.85; }
+    .badge { background: var(--accent); color: #fff; padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    nav {
+      display: flex;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    nav button {
+      flex: 1;
+      min-width: 110px;
+      padding: 14px 12px;
+      border: none;
+      background: transparent;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+    }
+    nav button.active { color: var(--primary); border-bottom-color: var(--primary); background: #f0fdf4; }
+    .container { max-width: 1100px; margin: 20px auto; padding: 0 16px; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card h2 { font-size: 1.1rem; margin-bottom: 12px; color: var(--primary); display: flex; justify-content: space-between; align-items: center; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; color: var(--text); }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary-light); box-shadow: 0 0 0 2px rgba(45,106,79,0.15); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid #d1d5db; color: var(--text); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .stat-box { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .stat-box .num { font-size: 1.4rem; font-weight: 800; color: var(--primary); }
+    .stat-box .lbl { font-size: 0.78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { background: #f9fafb; font-weight: 700; color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
+    .pill { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .pill-pending { background: #fef3c7; color: #92400e; }
+    .pill-done { background: #dcfce7; color: #166534; }
+    .pill-skip { background: #fee2e2; color: #991b1b; }
+    .zone-row {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .flex-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .pac-container { z-index: 9999 !important; }
+    @media (max-width: 640px) {
+      th, td { font-size: 0.82rem; padding: 8px 4px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Cal's Landscaping LLC — Field CRM</h1>
+    <div class="sub">Salt Lake • Davis • Utah • Millard Counties | (801) 696-4164</div>
+  </div>
+  <span class="badge">QWEL Certified</span>
+</header>
+
+<nav>
+  <button class="active" onclick="switchTab('clients', this)">Clients & CSV</button>
+  <button onclick="switchTab('estimator', this)">Estimator</button>
+  <button onclick="switchTab('dispatch', this)">Crew Dispatch</button>
+  <button onclick="switchTab('inventory', this)">Receipts & 25%</button>
+  <button onclick="switchTab('settings', this)">Services & Data</button>
+</nav>
+
+<div class="container">
+
+  <!-- TAB 1: CLIENTS -->
+  <div id="tab-clients" class="tab active">
+    <div class="stats">
+      <div class="stat-box"><div class="num" id="stat-clients">0</div><div class="lbl">Total Clients</div></div>
+      <div class="stat-box"><div class="num" id="stat-active-jobs">0</div><div class="lbl">Scheduled Jobs</div></div>
+      <div class="stat-box"><div class="num" id="stat-revenue">$0</div><div class="lbl">Quoted / Paid</div></div>
+    </div>
+
+    <div class="card">
+      <h2>Add New Client</h2>
+      <div class="grid">
+        <div>
+          <label>Client Full Name *</label>
+          <input type="text" id="clientName" placeholder="e.g., John Smith" />
+        </div>
+        <div>
+          <label>Phone Number</label>
+          <input type="tel" id="clientPhone" placeholder="801-555-0199" />
+        </div>
+        <div>
+          <label>Email</label>
+          <input type="email" id="clientEmail" placeholder="client@example.com" />
+        </div>
+        <div>
+          <label>Property Address (Google Autocomplete) *</label>
+          <input type="text" id="clientAddress" placeholder="Start typing Utah address..." />
+        </div>
+      </div>
+      <div class="grid" style="margin-top:10px;">
+        <div>
+          <label>Primary Service</label>
+          <select id="clientService"></select>
+        </div>
+        <div>
+          <label>Payment Method</label>
+          <select id="clientPayment">
+            <option value="Square">Square</option>
+            <option value="Venmo">Venmo</option>
+            <option value="Cash App">Cash App</option>
+            <option value="Check">Check</option>
+            <option value="Cash">Cash</option>
+            <option value="Unpaid / Pending">Unpaid / Pending</option>
+          </select>
+        </div>
+        <div>
+          <label>Notes / Gate Code / Water District</label>
+          <input type="text" id="clientNotes" placeholder="Flip Your Strip, dog in yard, etc." />
+        </div>
+      </div>
+      <div style="margin-top:14px;">
+        <button class="btn btn-primary" onclick="addClient()">+ Save Client</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Bulk CSV Client Import</h2>
+      <p style="font-size:0.85rem; color:var(--muted); margin-bottom:10px;">
+        Upload a CSV file with columns: <strong>Name, Phone, Address, Email, Service, Notes</strong> (header row optional).
+      </p>
+      <div class="flex-row">
+        <input type="file" id="csvFileInput" accept=".csv" style="max-width:320px;" />
+        <button class="btn btn-accent" onclick="importCSV()">Import CSV</button>
+        <button class="btn btn-outline btn-sm" onclick="downloadSampleCSV()">Download Sample CSV</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>Client Directory</span>
+        <input type="text" id="clientSearch" placeholder="Search name, city, or street..." onkeyup="renderClients()" style="max-width:250px; font-weight:400;" />
+      </h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Client</th>
+              <th>Address</th>
+              <th>Service</th>
+              <th>Payment</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="clientTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: MULTI-ZONE ESTIMATOR -->
+  <div id="tab-estimator" class="tab">
+    <div class="card">
+      <h2>Multi-Zone Job Estimator (Sq Ft & Linear Ft)</h2>
+      <div class="grid" style="margin-bottom:14px;">
+        <div>
+          <label>Select Client</label>
+          <select id="estClientSelect"></select>
+        </div>
+        <div>
+          <label>Tax / Rebate Notes</label>
+          <input type="text" id="estNotes" placeholder="e.g., Utah Water Savers Flip Your Strip" />
+        </div>
+      </div>
+
+      <div id="zonesContainer"></div>
+
+      <div class="flex-row" style="margin-top:12px;">
+        <button class="btn btn-outline" onclick="addZoneRow()">+ Add Another Zone / Area</button>
+      </div>
+
+      <div class="card" style="background:#f0fdf4; border-color:#bbf7d0; margin-top:16px;">
+        <div class="flex-row" style="justify-content:space-between;">
+          <div>
+            <div style="font-size:0.85rem; color:var(--muted);">Total Combined Estimate</div>
+            <div style="font-size:1.75rem; font-weight:800; color:var(--primary);" id="estGrandTotal">$0.00</div>
+          </div>
+          <div class="flex-row">
+            <select id="estCrewAssign">
+              <option value="Cal">Assign: Cal</option>
+              <option value="Jeremy Severe">Assign: Jeremy Severe</option>
+              <option value="Josh Menzie">Assign: Josh Menzie</option>
+            </select>
+            <input type="date" id="estDate" />
+            <button class="btn btn-primary" onclick="saveEstimateToDispatch()">Send to Dispatch</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: CREW DISPATCH & ROUTE PLANNER -->
+  <div id="tab-dispatch" class="tab">
+    <div class="card">
+      <h2>
+        <span>Crew Dispatch & Route Board</span>
+        <div class="flex-row">
+          <select id="dispatchCrewFilter" onchange="renderDispatch()" style="width:auto;">
+            <option value="ALL">All Crew Members</option>
+            <option value="Cal">Cal</option>
+            <option value="Jeremy Severe">Jeremy Severe</option>
+            <option value="Josh Menzie">Josh Menzie</option>
+          </select>
+          <button class="btn btn-accent btn-sm" onclick="openGoogleMapsRoute()">Open Multi-Stop Route in Google Maps</button>
+        </div>
+      </h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Stop</th>
+              <th>Date</th>
+              <th>Crew</th>
+              <th>Client & Address</th>
+              <th>Scope & Total</th>
+              <th>Payment</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="dispatchTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: RECEIPTS & 25% MARKUP INVENTORY -->
+  <div id="tab-inventory" class="tab">
+    <div class="card">
+      <h2>Receipt & Material Cost Tracker (+25% Client Markup)</h2>
+      <div class="grid">
+        <div>
+          <label>Supplier / Store</label>
+          <input type="text" id="recSupplier" placeholder="e.g., Ewing, Sprinkler World, Home Depot" />
+        </div>
+        <div>
+          <label>Material / Receipt Description</label>
+          <input type="text" id="recItem" placeholder="e.g., Febco RPZ, Drip Line, Crushed Gravel" />
+        </div>
+        <div>
+          <label>Base Receipt Cost ($)</label>
+          <input type="number" step="0.01" id="recCost" placeholder="0.00" oninput="previewMarkup()" />
+        </div>
+        <div>
+          <label>Client Price (+25% Markup)</label>
+          <input type="text" id="recMarkedUp" readonly value="$0.00" style="background:#f3f4f6; font-weight:700; color:var(--primary);" />
+        </div>
+      </div>
+      <div style="margin-top:12px;">
+        <button class="btn btn-primary" onclick="addReceipt()">+ Log Material Receipt</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Logged Materials & Markups</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Supplier</th>
+            <th>Description</th>
+            <th>Base Cost</th>
+            <th>Client Price (+25%)</th>
+            <th>Profit</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="receiptTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 5: SETTINGS & EDITABLE SERVICES -->
+  <div id="tab-settings" class="tab">
+    <div class="card">
+      <h2>Editable Service Dropdowns & Default Rates</h2>
+      <p style="font-size:0.85rem; color:var(--muted); margin-bottom:12px;">
+        Customize your services and default per-sq-ft or per-linear-ft pricing.
+      </p>
+      <div class="grid" style="margin-bottom:12px;">
+        <div>
+          <label>Service Name</label>
+          <input type="text" id="newServiceName" placeholder="e.g., Concrete Curbing" />
+        </div>
+        <div>
+          <label>Unit Type</label>
+          <select id="newServiceUnit">
+            <option value="sq ft">Square Foot (sq ft)</option>
+            <option value="lin ft">Linear Foot (lin ft)</option>
+            <option value="flat">Flat Rate / Each</option>
+          </select>
+        </div>
+        <div>
+          <label>Default Rate ($)</label>
+          <input type="number" step="0.01" id="newServiceRate" placeholder="4.50" />
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="addCustomService()">+ Add Service Option</button>
+
+      <table style="margin-top:16px;">
+        <thead>
+          <tr>
+            <th>Service</th>
+            <th>Unit</th>
+            <th>Default Rate</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="servicesTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Backup & Restore CRM Data</h2>
+      <p style="font-size:0.85rem; color:var(--muted); margin-bottom:12px;">
+        Data saves automatically in your browser. Export a JSON backup anytime to move data between your phone and computer.
+      </p>
+      <div class="flex-row">
+        <button class="btn btn-outline" onclick="exportBackup()">Download JSON Backup</button>
+        <input type="file" id="restoreFileInput" accept=".json" style="max-width:260px;" />
+        <button class="btn btn-accent" onclick="importBackup()">Restore Backup</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const DEFAULT_SERVICES = [
+    { name: "Xeriscaping Conversion", unit: "sq ft", rate: 6.50 },
+    { name: "Sod Installation", unit: "sq ft", rate: 2.25 },
+    { name: "Crushed Gravel / Rock", unit: "sq ft", rate: 3.50 },
+    { name: "Mulch Installation", unit: "sq ft", rate: 1.75 },
+    { name: "Concrete Flatwork", unit: "sq ft", rate: 9.00 },
+    { name: "Vinyl / Wood Fencing", unit: "lin ft", rate: 38.00 },
+    { name: "Block Border / Edging", unit: "lin ft", rate: 14.00 },
+    { name: "Drip Irrigation / Audit", unit: "flat", rate: 250.00 },
+    { name: "Core Aeration & Fertilization", unit: "flat", rate: 120.00 },
+    { name: "Snow Removal", unit: "flat", rate: 95.00 }
+  ];
+
+  let appData = JSON.parse(localStorage.getItem("cals_crm_v1")) || {
+    clients: [],
+    jobs: [],
+    receipts: [],
+    services: DEFAULT_SERVICES
+  };
+
+  function saveData() {
+    localStorage.setItem("cals_crm_v1", JSON.stringify(appData));
+    updateStats();
+  }
+
+  function initAutocomplete() {
+    const addressInput = document.getElementById("clientAddress");
+    if (!addressInput || typeof google === "undefined" || !google.maps || !google.maps.places) return;
+    const utahBounds = new google.maps.LatLngBounds(
+      new google.maps.LatLng(39.2, -112.8),
+      new google.maps.LatLng(41.2, -111.5)
+    );
+    const autocomplete = new google.maps.places.Autocomplete(addressInput, {
+      bounds: utahBounds,
+      componentRestrictions: { country: "us" },
+      fields: ["formatted_address", "geometry", "name"]
+    });
+    autocomplete.addListener("place_changed", function () {
+      const place = autocomplete.getPlace();
+      if (place && place.formatted_address) {
+        addressInput.value = place.formatted_address;
+      }
+    });
+  }
+
+  window.addEventListener("load", () => {
+    initAutocomplete();
+    document.getElementById("estDate").valueAsDate = new Date();
+    renderServicesDropdowns();
+    renderClients();
+    addZoneRow();
+    renderDispatch();
+    renderReceipts();
+    updateStats();
+  });
+
+  function switchTab(tabName, btn) {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+    document.getElementById("tab-" + tabName).classList.add("active");
+    btn.classList.add("active");
+  }
+
+  function updateStats() {
+    document.getElementById("stat-clients").textContent = appData.clients.length;
+    const activeJobs = appData.jobs.filter(j => j.status === "Scheduled").length;
+    document.getElementById("stat-active-jobs").textContent = activeJobs;
+    const totalRev = appData.jobs.reduce((sum, j) => sum + (parseFloat(j.total) || 0), 0);
+    document.getElementById("stat-revenue").textContent = "$" + totalRev.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  }
+
+  function renderServicesDropdowns() {
+    const clientSvc = document.getElementById("clientService");
+    clientSvc.innerHTML = appData.services.map(s => `<option value="${s.name}">${s.name}</option>`).join("");
+
+    const tbody = document.getElementById("servicesTableBody");
+    tbody.innerHTML = appData.services.map((s, idx) => `
+      <tr>
+        <td><strong>${s.name}</strong></td>
+        <td>${s.unit}</td>
+        <td>$${parseFloat(s.rate).toFixed(2)}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="deleteService(${idx})">Remove</button></td>
+      </tr>
+    `).join("");
+  }
+
+  function addCustomService() {
+    const name = document.getElementById("newServiceName").value.trim();
+    const unit = document.getElementById("newServiceUnit").value;
+    const rate = parseFloat(document.getElementById("newServiceRate").value) || 0;
+    if (!name) return alert("Enter a service name.");
+    appData.services.push({ name, unit, rate });
+    saveData();
+    renderServicesDropdowns();
+    document.getElementById("newServiceName").value = "";
+    document.getElementById("newServiceRate").value = "";
+  }
+
+  function deleteService(idx) {
+    appData.services.splice(idx, 1);
+    saveData();
+    renderServicesDropdowns();
+  }
+
+  function addClient() {
+    const name = document.getElementById("clientName").value.trim();
+    const phone = document.getElementById("clientPhone").value.trim();
+    const email = document.getElementById("clientEmail").value.trim();
+    const address = document.getElementById("clientAddress").value.trim();
+    const service = document.getElementById("clientService").value;
+    const payment = document.getElementById("clientPayment").value;
+    const notes = document.getElementById("clientNotes").value.trim();
+
+    if (!name || !address) return alert("Client Name and Address are required.");
+
+    appData.clients.unshift({
+      id: Date.now(),
+      name, phone, email, address, service, payment, notes
+    });
+    saveData();
+    renderClients();
+
+    ["clientName", "clientPhone", "clientEmail", "clientAddress", "clientNotes"].forEach(id => {
+      document.getElementById(id).value = "";
+    });
+  }
+
+  function renderClients() {
+    const q = (document.getElementById("clientSearch").value || "").toLowerCase();
+    const tbody = document.getElementById("clientTableBody");
+    const filtered = appData.clients.filter(c =>
+      c.name.toLowerCase().includes(q) ||
+      c.address.toLowerCase().includes(q) ||
+      (c.service || "").toLowerCase().includes(q)
+    );
+
+    tbody.innerHTML = filtered.map(c => `
+      <tr>
+        <td>
+          <strong>${c.name}</strong><br/>
+          <span style="font-size:0.8rem; color:var(--muted);">${c.phone || ""}</span>
+        </td>
+        <td>
+          ${c.address}<br/>
+          <span style="font-size:0.78rem; color:var(--muted);">${c.notes || ""}</span>
+        </td>
+        <td>${c.service || "-"}</td>
+        <td>
+          <select onchange="updateClientPayment(${c.id}, this.value)" style="padding:4px 8px; font-size:0.8rem;">
+            ${["Square","Venmo","Cash App","Check","Cash","Unpaid / Pending"].map(m =>
+              `<option value="${m}" ${c.payment === m ? "selected" : ""}>${m}</option>`
+            ).join("")}
+          </select>
+        </td>
+        <td>
+          <a class="btn btn-outline btn-sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}" target="_blank">Map</a>
+          <button class="btn btn-danger btn-sm" onclick="deleteClient(${c.id})">X</button>
+        </td>
+      </tr>
+    `).join("");
+
+    const estSelect = document.getElementById("estClientSelect");
+    estSelect.innerHTML = appData.clients.length
+      ? appData.clients.map(c => `<option value="${c.id}">${c.name} — ${c.address}</option>`).join("")
+      : `<option value="">Add a client first...</option>`;
+  }
+
+  function updateClientPayment(id, method) {
+    const c = appData.clients.find(x => x.id === id);
+    if (c) { c.payment = method; saveData(); }
+  }
+
+  function deleteClient(id) {
+    if (!confirm("Delete this client?")) return;
+    appData.clients = appData.clients.filter(c => c.id !== id);
+    saveData();
+    renderClients();
+  }
+
+  function importCSV() {
+    const file = document.getElementById("csvFileInput").files[0];
+    if (!file) return alert("Choose a CSV file first.");
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      const lines = e.target.result.split(/\r?\n/).filter(l => l.trim());
+      let added = 0;
+      lines.forEach((line, idx) => {
+        const cols = line.split(",").map(s => s.replace(/^"|"$/g, "").trim());
+        if (idx === 0 && cols[0].toLowerCase() === "name") return;
+        if (cols[0] && cols[2]) {
+          appData.clients.unshift({
+            id: Date.now() + idx,
+            name: cols[0],
+            phone: cols[1] || "",
+            address: cols[2],
+            email: cols[3] || "",
+            service: cols[4] || "Xeriscaping Conversion",
+            payment: "Unpaid / Pending",
+            notes: cols[5] || ""
+          });
+          added++;
+        }
+      });
+      saveData();
+      renderClients();
+      alert("Imported " + added + " clients!");
+    };
+    reader.readAsText(file);
+  }
+
+  function downloadSampleCSV() {
+    const csv = "Name,Phone,Address,Email,Service,Notes\nJane Doe,801-555-1234,\"8757 Helen Dr, Magna, UT 84044\",jane@example.com,Xeriscaping Conversion,Front park strip";
+    const blob = new Blob([csv], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "cals_clients_sample.csv";
+    a.click();
+  }
+
+  // MULTI-ZONE ESTIMATOR
+  let zoneCount = 0;
+  function addZoneRow() {
+    zoneCount++;
+    const container = document.getElementById("zonesContainer");
+    const div = document.createElement("div");
+    div.className = "zone-row";
+    div.id = "zone-" + zoneCount;
+    const svcOptions = appData.services.map((s, i) =>
+      `<option value="${i}">${s.name} ($${s.rate}/${s.unit})</option>`
+    ).join("");
+
+    div.innerHTML = `
+      <div class="grid">
+        <div>
+          <label>Zone / Area Label</label>
+          <input type="text" class="z-label" placeholder="e.g., Front Park Strip, Backyard" />
+        </div>
+        <div>
+          <label>Service Type</label>
+          <select class="z-svc" onchange="onZoneServiceChange(this)">${svcOptions}</select>
+        </div>
+        <div>
+          <label>Length (ft) or Flat Qty</label>
+          <input type="number" class="z-len" value="0" oninput="calcEstimate()" />
+        </div>
+        <div>
+          <label>Width (ft) [Leave 1 for Lin Ft]</label>
+          <input type="number" class="z-wid" value="1" oninput="calcEstimate()" />
+        </div>
+        <div>
+          <label>Unit Rate ($)</label>
+          <input type="number" step="0.01" class="z-rate" value="${appData.services[0]?.rate || 0}" oninput="calcEstimate()" />
+        </div>
+        <div>
+          <label>Zone Subtotal</label>
+          <input type="text" class="z-sub" readonly value="$0.00" style="font-weight:700; background:#fff;" />
+        </div>
+      </div>
+    `;
+    container.appendChild(div);
+  }
+
+  function onZoneServiceChange(sel) {
+    const row = sel.closest(".zone-row");
+    const svc = appData.services[sel.value];
+    if (svc) {
+      row.querySelector(".z-rate").value = svc.rate;
+      if (svc.unit === "lin ft" || svc.unit === "flat") {
+        row.querySelector(".z-wid").value = 1;
+      }
+    }
+    calcEstimate();
+  }
+
+  function calcEstimate() {
+    let grand = 0;
+    document.querySelectorAll(".zone-row").forEach(row => {
+      const len = parseFloat(row.querySelector(".z-len").value) || 0;
+      const wid = parseFloat(row.querySelector(".z-wid").value) || 1;
+      const rate = parseFloat(row.querySelector(".z-rate").value) || 0;
+      const sub = len * wid * rate;
+      row.querySelector(".z-sub").value = "$" + sub.toFixed(2);
+      grand += sub;
+    });
+    document.getElementById("estGrandTotal").textContent = "$" + grand.toFixed(2);
+    return grand;
+  }
+
+  function saveEstimateToDispatch() {
+    const clientId = parseInt(document.getElementById("estClientSelect").value);
+    const client = appData.clients.find(c => c.id === clientId);
+    if (!client) return alert("Select a valid client.");
+
+    const zones = [];
+    document.querySelectorAll(".zone-row").forEach(row => {
+      const lbl = row.querySelector(".z-label").value || "Area";
+      const svcText = row.querySelector(".z-svc").selectedOptions[0].text.split(" ($")[0];
+      const sub = row.querySelector(".z-sub").value;
+      zones.push(`${lbl}: ${svcText} (${sub})`);
+    });
+
+    const total = calcEstimate();
+    appData.jobs.push({
+      id: Date.now(),
+      clientId: client.id,
+      clientName: client.name,
+      address: client.address,
+      crew: document.getElementById("estCrewAssign").value,
+      date: document.getElementById("estDate").value,
+      scope: zones.join(" | "),
+      total: total.toFixed(2),
+      payment: client.payment || "Unpaid / Pending",
+      status: "Scheduled"
+    });
+    saveData();
+    renderDispatch();
+    alert("Job added to Crew Dispatch!");
+  }
+
+  // DISPATCH
+  function renderDispatch() {
+    const filter = document.getElementById("dispatchCrewFilter").value;
+    const tbody = document.getElementById("dispatchTableBody");
+    const list = appData.jobs.filter(j => filter === "ALL" || j.crew === filter);
+
+    tbody.innerHTML = list.map((j, idx) => {
+      const pillClass = j.status === "Completed" ? "pill-done" : j.status === "Skipped" ? "pill-skip" : "pill-pending";
+      return `
+        <tr>
+          <td><strong>#${idx + 1}</strong></td>
+          <td>${j.date || "-"}</td>
+          <td><strong>${j.crew}</strong></td>
+          <td><strong>${j.clientName}</strong><br/><span style="font-size:0.8rem; color:var(--muted);">${j.address}</span></td>
+          <td><span style="font-size:0.82rem;">${j.scope}</span><br/><strong>$${j.total}</strong></td>
+          <td>${j.payment}</td>
+          <td><span class="pill ${pillClass}">${j.status}</span></td>
+          <td>
+            <button class="btn btn-primary btn-sm" onclick="setJobStatus(${j.id}, 'Completed')">Done</button>
+            <button class="btn btn-outline btn-sm" onclick="setJobStatus(${j.id}, 'Skipped')">Skip</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteJob(${j.id})">X</button>
+          </td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  function setJobStatus(id, status) {
+    const job = appData.jobs.find(j => j.id === id);
+    if (job) { job.status = status; saveData(); renderDispatch(); }
+  }
+
+  function deleteJob(id) {
+    appData.jobs = appData.jobs.filter(j => j.id !== id);
+    saveData();
+    renderDispatch();
+  }
+
+  function openGoogleMapsRoute() {
+    const filter = document.getElementById("dispatchCrewFilter").value;
+    const stops = appData.jobs.filter(j => j.status === "Scheduled" && (filter === "ALL" || j.crew === filter));
+    if (!stops.length) return alert("No scheduled stops to route.");
+    const destination = encodeURIComponent(stops[stops.length - 1].address);
+    const waypoints = stops.slice(0, -1).map(s => encodeURIComponent(s.address)).join("|");
+    const url = `https://www.google.com/maps/dir/?api=1&destination=${destination}${waypoints ? "&waypoints=" + waypoints : ""}`;
+    window.open(url, "_blank");
+  }
+
+  // RECEIPTS & +25% MARKUP
+  function previewMarkup() {
+    const cost = parseFloat(document.getElementById("recCost").value) || 0;
+    document.getElementById("recMarkedUp").value = "$" + (cost * 1.25).toFixed(2);
+  }
+
+  function addReceipt() {
+    const supplier = document.getElementById("recSupplier").value.trim();
+    const item = document.getElementById("recItem").value.trim();
+    const cost = parseFloat(document.getElementById("recCost").value) || 0;
+    if (!item || cost <= 0) return alert("Enter description and valid cost.");
+    appData.receipts.unshift({
+      id: Date.now(),
+      date: new Date().toLocaleDateString(),
+      supplier: supplier || "Supplier",
+      item,
+      cost,
+      clientPrice: cost * 1.25
+    });
+    saveData();
+    renderReceipts();
+    document.getElementById("recSupplier").value = "";
+    document.getElementById("recItem").value = "";
+    document.getElementById("recCost").value = "";
+    document.getElementById("recMarkedUp").value = "$0.00";
+  }
+
+  function renderReceipts() {
+    const tbody = document.getElementById("receiptTableBody");
+    tbody.innerHTML = appData.receipts.map(r => `
+      <tr>
+        <td>${r.date}</td>
+        <td>${r.supplier}</td>
+        <td>${r.item}</td>
+        <td>$${r.cost.toFixed(2)}</td>
+        <td><strong>$${r.clientPrice.toFixed(2)}</strong></td>
+        <td style="color:var(--success); font-weight:700;">+$${(r.clientPrice - r.cost).toFixed(2)}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="deleteReceipt(${r.id})">X</button></td>
+      </tr>
+    `).join("");
+  }
+
+  function deleteReceipt(id) {
+    appData.receipts = appData.receipts.filter(r => r.id !== id);
+    saveData();
+    renderReceipts();
+  }
+
+  // BACKUP & RESTORE
+  function exportBackup() {
+    const blob = new Blob([JSON.stringify(appData, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "cals_landscaping_crm_backup.json";
+    a.click();
+  }
+
+  function importBackup() {
+    const file = document.getElementById("restoreFileInput").files[0];
+    if (!file) return alert("Select a JSON backup file.");
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        if (parsed.clients && parsed.jobs) {
+          appData = parsed;
+          saveData();
+          renderServicesDropdowns();
+          renderClients();
+          renderDispatch();
+          renderReceipts();
+          alert("CRM data restored successfully!");
+        }
+      } catch (err) {
+        alert("Invalid backup file.");
+      }
+    };
+    reader.readAsText(file);
+  }
+</script>
+</body>
+</html>
