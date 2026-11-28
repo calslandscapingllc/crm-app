@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cal's Landscaping LLC — Route & Field CRM</title>
+  <style>
+    :root {
+      --green-dark: #14532d;
+      --green-main: #166534;
+      --green-mid: #22c55e;
+      --green-light: #dcfce7;
+      --bg: #f4f7f5;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #d1d5db;
+      --danger: #dc2626;
+      --amber: #d97706;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 12px;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 70px;
+    }
+    header {
+      background: var(--green-dark);
+      color: #fff;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    header h1 { font-size: 15px; font-weight: 700; letter-spacing: 0.2px; }
+    header span { font-size: 11px; color: #bbf7d0; }
+    nav.tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--green-main);
+      position: sticky;
+      top: 38px;
+      z-index: 49;
+    }
+    nav.tabs button {
+      background: transparent;
+      border: none;
+      color: #dcfce7;
+      padding: 9px 4px;
+      font-size: 12px;
+      font-weight: 600;
+      border-bottom: 3px solid transparent;
+      cursor: pointer;
+    }
+    nav.tabs button.active {
+      color: #fff;
+      border-bottom-color: #4ade80;
+      background: rgba(0, 0, 0, 0.15);
+    }
+    .container { max-width: 820px; margin: 0 auto; padding: 10px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .card-title { font-size: 13px; font-weight: 700; color: var(--green-dark); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+    label { display: block; font-size: 11px; font-weight: 600; color: #374151; margin-bottom: 3px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 7px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 12px;
+      background: #fff;
+      color: var(--text);
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--green-main);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      border: none;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--green-main); color: #fff; }
+    .btn-secondary { background: var(--green-light); color: var(--green-dark); border: 1px solid #86efac; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .btn-sm { padding: 5px 8px; font-size: 11px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .badge-pending { background: #fef3c7; color: #92400e; }
+    .badge-done { background: #dcfce7; color: #166534; }
+    .badge-skipped { background: #fee2e2; color: #991b1b; }
+    .job-item, .client-item {
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 9px;
+      margin-bottom: 8px;
+      background: #fff;
+    }
+    .job-item.done { border-left: 4px solid var(--green-mid); opacity: 0.85; }
+    .job-item.pending { border-left: 4px solid var(--amber); }
+    .job-item.skipped { border-left: 4px solid var(--danger); opacity: 0.75; }
+    .row-between { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+    .actions-bar { display: flex; flex-wrap: wrap; gap: 5px
